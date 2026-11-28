@@ -17,9 +17,71 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 
+EMAIL_FOOTER_INFO = (
+	"E-book Litanas dapat dibaca di platform web: https://literatur.leopardos.tech\n"
+	"atau dengan melalui aplikasi mobile yang akan dikirimkan oleh admin kami (selama dalam masa percobaan ini), "
+	"apabila sudah grand launching kaka bisa upgrade melalui google play store dan login menggunakan akun yang kaka buat saat ini."
+)
+
+
+def tambah_footer_email(message):
+	"""Sisipkan info E-book sebelum penutup 'Salam,' pada isi email."""
+	penutup = "\n\n\nSalam,"
+	if penutup in message:
+		return message.replace(penutup, "\n\n" + EMAIL_FOOTER_INFO + penutup, 1)
+	return message + "\n\n" + EMAIL_FOOTER_INFO
+
+
 def format_email_body(isi, sapaan="Ka"):
 	# format sama dengan email registrasi di halaman landing (literatur/views.py)
-	return f"\nHallo {sapaan}, {isi}\n\n\nTerima kasih dan Tuhan memberkati! \n\n\nSalam, \n\n\nLiteratur Perkantas Nasional \n\n\nTautan Literatur Nasional Perkantas: {settings.SITE_URL}"
+	return tambah_footer_email(f"\nHallo {sapaan}, {isi}\n\n\nTerima kasih dan Tuhan memberkati! \n\n\nSalam, \n\n\nLiteratur Perkantas Nasional \n\n\nTautan Literatur Nasional Perkantas: {settings.SITE_URL}")
+
+
+def kirim_email_pembelian(payment, disetujui=False):
+	"""Kirim email rincian pembelian buku: status menunggu konfirmasi atau disetujui bendahara."""
+	user = payment.user
+	if not user or not user.email:
+		return False
+	nama = (user.get_full_name() or user.username).strip()
+	rincian = {}
+	for d in MyPaymentDetail.objects.filter(payment=payment).select_related('book').order_by('id'):
+		judul = d.book.judul if d.book else "(buku dihapus)"
+		item = rincian.setdefault((judul, d.harga), 0)
+		rincian[(judul, d.harga)] = item + 1
+	baris = []
+	total = 0
+	for no, ((judul, harga), qty) in enumerate(rincian.items(), start=1):
+		subtotal = harga * qty
+		total += subtotal
+		baris.append(f"{no}. {judul}\n   Rp {int(harga):,} x {qty} = Rp {int(subtotal):,}".replace(",", "."))
+	dibuat = payment.created_at
+	if timezone.is_aware(dibuat):
+		dibuat = timezone.localtime(dibuat)
+	waktu = dibuat.strftime("%d-%m-%Y %H:%M")
+	catatan = (
+		"Selamat, pembelian buku kaka sudah disetujui."
+		if disetujui else
+		"Pembelian sedang menunggu konfirmasi, setelah disetujui akan diberikan notifikasi via email."
+	)
+	isi = (
+		f"Dear Kaka {nama},\n\n"
+		f"Pembelian atas buku dengan detail:\n\n" + "\n".join(baris) +
+		f"\n\nTotal: Rp {int(total):,}".replace(",", ".") +
+		f"\nNomor invoice: {payment.payment}"
+		f"\nTanggal & jam pembelian: {waktu}\n\n"
+		f"Catatan: {catatan}\n\n"
+		f"{EMAIL_FOOTER_INFO}\n\n"
+		"Terima kasih dan Tuhan memberkati!\n\nSalam,\nLiteratur Perkantas Nasional"
+	)
+	try:
+		send_mail(
+			"Pembelian Buku Disetujui" if disetujui else "Pembelian Buku Menunggu Konfirmasi",
+			isi, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False,
+		)
+		return True
+	except Exception:
+		logger.exception("Gagal mengirim email pembelian %s ke %s", payment.payment, user.email)
+		return False
 
 
 colornya = [
@@ -278,17 +340,7 @@ class MyPayment(models.Model):
 			inboxmessage.body=f"Selamat kaka, untuk pembayaran sebesar {self.total} untuk nomor invoice {self.payment} sudah selesai dikonfirmasi, dan buku sudah bisa kaka baca.{teks_buku} Terima kasih, Tuhan memberkati!"
 			inboxmessage.save()
 
-			if self.user and self.user.email:
-				try:
-					send_mail(
-						"Pembayaran Disetujui",
-						format_email_body(f"untuk pembayaran sebesar Rp.{self.total} dengan nomor invoice {self.payment} sudah selesai dikonfirmasi, dan buku sudah bisa kaka baca.{teks_buku}"),
-						settings.DEFAULT_FROM_EMAIL,
-						[self.user.email],
-						fail_silently=False
-					)
-				except Exception as ex:
-					logger.exception("Gagal mengirim email pembayaran disetujui %s ke %s", self.payment, self.user.email)
+			kirim_email_pembelian(self, disetujui=True)
 
 			#simpan pemroses
 			MyPayment.objects.filter(payment=self.payment).update(

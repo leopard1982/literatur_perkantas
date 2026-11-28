@@ -5,7 +5,7 @@ from django.core.mail import send_mail
 from django.urls import reverse
 from .models import PageReview,Books,FeaturedBook, Category, OnSaleBook, Pengumuman, Instagram
 from .models import UserBook, LupaPassword, PendaftaranBaru, MyWishlist, MyCart, inboxMessage, Blogs, UserDetail
-from .models import MyPayment, MyPaymentDetail, MyDonation, qris_url
+from .models import MyPayment, MyPaymentDetail, MyDonation, qris_url, kirim_email_pembelian, tambah_footer_email
 from .models import BlogComment, BookComment, BlogPost
 from django.db.models import Avg,Q,Sum,Prefetch,Count,F
 from django.db.models.functions import ExtractMonth, ExtractYear
@@ -232,7 +232,7 @@ def resetPassword(request):
             try:
                 send_mail(
                 subject,
-                message,
+                tambah_footer_email(message),
                 from_email,
                 [f"{email}"],
                 fail_silently=False
@@ -280,7 +280,7 @@ def verifyLinkLupaPassword(request,id):
                 try:
                     send_mail(
                     subject,
-                    message,
+                    tambah_footer_email(message),
                     from_email,
                     [f"{resetemail.email}"],
                     fail_silently=False
@@ -419,7 +419,7 @@ def mainPage(request):
             try:
                 send_mail(
                 subject,
-                message,
+                tambah_footer_email(message),
                 from_email,
                 [f"{email}"],
                 fail_silently=False
@@ -1337,6 +1337,8 @@ def paymentProcess(request):
                 logger.exception("Gagal memproses konfirmasi pembayaran %s", id_payment)
                 messages.add_message(request,messages.ERROR,"Maaf, pembayaran belum berhasil kami proses. Silakan coba lagi, atau hubungi admin jika masih bermasalah.")
                 return HttpResponseRedirect(reverse('payment_process'))
+            # email notifikasi: pembelian menunggu konfirmasi bendahara
+            kirim_email_pembelian(mypayment, disetujui=False)
             messages.add_message(request,messages.SUCCESS,"Pembayaran kaka telah kami terima, silakan menunggu verifikasi dari kami maksimal 1x24 yah...")
             return HttpResponseRedirect(reverse('list_payment'))
         else:
@@ -1752,7 +1754,7 @@ def gantiPasswordPage(request):
                     try:
                         send_mail(
                         subject,
-                        message,
+                        tambah_footer_email(message),
                         from_email,
                         [f"{user.username}"],
                         fail_silently=False
