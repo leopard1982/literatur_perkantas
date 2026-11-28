@@ -1,18 +1,13 @@
 User-agent: *
-Allow: /$
-Allow: /book/$
-Allow: /book/k/$
-Allow: /book/*/$
-Allow: /books/$
-Allow: /blogs/$
-Allow: /blogs/*/$
-Allow: /pena/$
-Allow: /pena/*/$
-Allow: /about/$
-Allow: /donasi/$
+Allow: /
 Disallow: /admin/
 Disallow: /cms/
-Disallow: /media/
+Disallow: /api/
+Allow: /media/extract/pdf_full/*/1.jpg$
+Disallow: /media/extract/
+Disallow: /media/bukti_bayar/
+Disallow: /media/pdf_full/
+Disallow: /media/donation/
 Disallow: /profile/
 Disallow: /inbox/
 Disallow: /cart/
@@ -23,5 +18,9 @@ Disallow: /daftar/
 Disallow: /logout/
 Disallow: /search/
 Disallow: /test/
+Disallow: /book/p/
+Disallow: /book/k/
+Disallow: /book/comment/
+Disallow: /pena/comment/
 
 Sitemap: https://literatur.leopardos.tech/sitemap.xml

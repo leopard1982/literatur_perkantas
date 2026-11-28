@@ -1,6 +1,17 @@
 {% extends 'base.html'%}
 {% load static %}
+{% load seo_tags %}
 
+{% block seo_title %}{{ blog.header }}{% endblock %}
+{% block seo_description %}{% seo_excerpt blog.body 155 %}{% endblock %}
+{% block seo_type %}article{% endblock %}
+{% block seo_og_title %}{{ blog.header }}{% endblock %}
+{% block seo_og_description %}{% seo_excerpt blog.body 200 %}{% endblock %}
+{% block seo_image %}{% seo_media blog.image as img %}{{ img|default:seo.image }}{% endblock %}
+{% block seo_tw_title %}{{ blog.header }}{% endblock %}
+{% block seo_tw_description %}{% seo_excerpt blog.body 200 %}{% endblock %}
+{% block seo_tw_image %}{% seo_media blog.image as img %}{{ img|default:seo.image }}{% endblock %}
+{% block seo_jsonld %}{% if blog.is_active %}{% jsonld_blog blog request %}{% endif %}{% endblock %}
 {% block styling_akuh %}
 <style>
   .blog-detail-page {

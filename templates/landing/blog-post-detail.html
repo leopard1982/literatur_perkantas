@@ -1,6 +1,17 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load seo_tags %}
 
+{% block seo_title %}{{ post.judul }}{% endblock %}
+{% block seo_description %}{% seo_excerpt post.isi 155 %}{% endblock %}
+{% block seo_type %}article{% endblock %}
+{% block seo_og_title %}{{ post.judul }}{% endblock %}
+{% block seo_og_description %}{% seo_excerpt post.isi 200 %}{% endblock %}
+{% block seo_image %}{% seo_media post.cover as img %}{{ img|default:seo.image }}{% endblock %}
+{% block seo_tw_title %}{{ post.judul }}{% endblock %}
+{% block seo_tw_description %}{% seo_excerpt post.isi 200 %}{% endblock %}
+{% block seo_tw_image %}{% seo_media post.cover as img %}{{ img|default:seo.image }}{% endblock %}
+{% block seo_jsonld %}{% if not post.is_archived %}{% jsonld_post post request %}{% endif %}{% endblock %}
 {% block styling_akuh %}
 <style>
   .bpd-page { background: linear-gradient(180deg, #fcfdff 0%, #f5f7fb 100%); min-height: 80vh; padding: 28px 0 42px; }

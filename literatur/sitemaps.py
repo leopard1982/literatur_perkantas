@@ -5,14 +5,16 @@ from .models import BlogPost, Blogs, Books
 
 
 class StaticViewSitemap(Sitemap):
+    protocol = "https"
     priority = 0.7
     changefreq = "weekly"
+
+    def priority(self, item):
+        return 1.0 if item == "main_page" else 0.7
 
     def items(self):
         return [
             "main_page",
-            "baca_buku",
-            "semua_buku_koleksi",
             "all_book_view",
             "all_blogs_view",
             "blog_list",
@@ -25,6 +27,7 @@ class StaticViewSitemap(Sitemap):
 
 
 class BookSitemap(Sitemap):
+    protocol = "https"
     changefreq = "weekly"
     priority = 0.8
 
@@ -39,6 +42,7 @@ class BookSitemap(Sitemap):
 
 
 class BlogSitemap(Sitemap):
+    protocol = "https"
     changefreq = "monthly"
     priority = 0.6
 
@@ -53,6 +57,7 @@ class BlogSitemap(Sitemap):
 
 
 class BlogPostSitemap(Sitemap):
+    protocol = "https"
     changefreq = "monthly"
     priority = 0.6
 

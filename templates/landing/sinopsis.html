@@ -1,7 +1,18 @@
 {% extends 'base.html'%}
 {% load static %}
+{% load seo_tags %}
 {% load humanize %}
 
+{% block seo_title %}{{ book.judul }} — {{ book.pengarang }} (E-book){% endblock %}
+{% block seo_description %}{% seo_excerpt book.sinopsis|default:book.deskripsi 155 %}{% endblock %}
+{% block seo_type %}book{% endblock %}
+{% block seo_og_title %}{{ book.judul }} — {{ book.pengarang }}{% endblock %}
+{% block seo_og_description %}{% seo_excerpt book.sinopsis|default:book.deskripsi 200 %}{% endblock %}
+{% block seo_image %}{% seo_book_cover book %}{% endblock %}
+{% block seo_tw_title %}{{ book.judul }} — {{ book.pengarang }}{% endblock %}
+{% block seo_tw_description %}{% seo_excerpt book.sinopsis|default:book.deskripsi 200 %}{% endblock %}
+{% block seo_tw_image %}{% seo_book_cover book %}{% endblock %}
+{% block seo_jsonld %}{% jsonld_book book request %}{% endblock %}
 {% block styling_akuh %}
 <style>
   .book-cover-wrapper {
