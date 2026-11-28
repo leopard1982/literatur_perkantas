@@ -76,14 +76,36 @@ def absolute_url(path_or_url):
     return site_root() + "/" + path_or_url.lstrip("/")
 
 
-def default_image():
+def logo_image():
     return absolute_url(static("images/main-logo.png"))
+
+
+def default_image():
+    return absolute_url(static("images/og-default.jpg"))
 
 
 def clean_text(value, limit=160):
     """Buang HTML & spasi berlebih lalu potong untuk meta description."""
     text = " ".join(strip_tags(value or "").split())
     return Truncator(text).chars(limit, truncate="…")
+
+
+def book_description(book, limit=160):
+    """Sinopsis bila cukup panjang; bila kosong/pendek, susun deskripsi unik dari data buku."""
+    text = clean_text(book.sinopsis or book.deskripsi, limit)
+    if len(text) >= 80:
+        return text
+    parts = [f"E-book \"{book.judul}\" karya {book.pengarang}"]
+    try:
+        parts.append(f"kategori {book.kategori.nama}")
+    except Exception:
+        pass
+    if book.halaman:
+        parts.append(f"{book.halaman} halaman")
+    base = ", ".join(parts) + ". Baca preview gratis dan beli di Litanas, bisa dibaca di web maupun aplikasi mobile."
+    if text:
+        base = text.rstrip(".…") + ". " + base
+    return clean_text(base, limit)
 
 
 def book_cover_url(book):
@@ -113,7 +135,7 @@ def organization_jsonld():
             "name": SITE_FULL_NAME,
             "alternateName": "Litanas",
             "url": site_root() + "/",
-            "logo": default_image(),
+            "logo": logo_image(),
             "description": DEFAULT_DESCRIPTION,
         },
         {
@@ -155,7 +177,7 @@ def book_jsonld(book, url):
         "inLanguage": "id",
         "url": url,
         "image": book_cover_url(book),
-        "description": clean_text(book.sinopsis or book.deskripsi, 300),
+        "description": book_description(book, 300),
         "publisher": {"@type": "Organization", "name": SITE_FULL_NAME},
         "offers": {
             "@type": "Offer",
@@ -188,7 +210,7 @@ def article_jsonld(title, body, url, image, author, published, modified):
         "publisher": {
             "@type": "Organization",
             "name": SITE_FULL_NAME,
-            "logo": {"@type": "ImageObject", "url": default_image()},
+            "logo": {"@type": "ImageObject", "url": logo_image()},
         },
         "inLanguage": "id",
     }

@@ -58,3 +58,8 @@ def seo_book_cover(book):
 @register.simple_tag
 def seo_media(field):
     return seo.media_url(field)
+
+
+@register.simple_tag
+def seo_book_description(book, limit=160):
+    return seo.book_description(book, limit)
